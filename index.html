@@ -460,7 +460,7 @@ header .brand{display:flex;align-items:center;gap:8px}
 .cp-pane.cp-g{flex-direction:row!important}
 .cp-pane.cp-g>.cp-gl{flex:0 0 44%!important;max-width:44%;max-height:none!important;min-height:0;display:flex;flex-direction:column;border-bottom:0!important;border-right:1px solid #dee2e6}
 .cp-pane.cp-g>.cp-gw{flex:1 1 auto!important;min-width:0;min-height:0!important}
-@media(max-width:520px){.cp-pane.cp-g>.cp-gl{flex-basis:50%!important;max-width:50%}.cp-gl .cp-kpg{grid-template-columns:repeat(5,1fr)}.cp-gl .cp-kpg button{padding:8px 0;font-size:12px}}
+@media(max-width:520px){.cp-pane.cp-g>.cp-gl{flex-basis:50%!important;max-width:50%}.cp-gl .cp-kpg button{padding:8px 0;font-size:12px}}
 body.cpopen.solopen .wb{display:none!important}
 @media(min-width:900px){body.cpopen.solopen .wb{display:block!important}}
 .solsheet>.solq,.solsheet>.solans{margin-left:max(58px,calc((100% - 760px)/2))!important;margin-right:max(12px,calc((100% - 760px)/2))!important;width:auto!important}
@@ -2611,7 +2611,8 @@ const CPK=(host,getInput,opts={})=>{
  tabs.innerHTML=Object.keys(PAGES).map((k,i)=>`<button data-p="${k}" class="${i?'':'on'}">${k}</button>`).join('');
  const grid=document.createElement('div'); grid.className='cp-kpg';
  box.append(tabs,grid); host.append(box);
- function page(k){ grid.innerHTML=PAGES[k].map(([l,ins,t])=>`<button data-ins="${(ins||l).replace(/"/g,'&quot;')}" title="${t||l}" class="${/^[0-9.]$/.test(l)?'n':l==='↵'?'ent':''}">${l}</button>`).join('');
+ const N123=(()=>{ const by={}; PAGES['123'].forEach(k=>by[k[0]]=k); return ['x','y','a²','aᵇ','√','π','(',')','<','>','≤','≥','7','8','9','÷','|a|','%','4','5','6','×','=',',','1','2','3','−','←','→','0','.','ans','+','⌫','↵'].map(l=>by[l]).filter(Boolean); })();
+ function page(k){ grid.innerHTML=(opts.narrow&&k==='123'?N123:PAGES[k]).map(([l,ins,t])=>`<button data-ins="${(ins||l).replace(/"/g,'&quot;')}" title="${t||l}" class="${/^[0-9.]$/.test(l)?'n':l==='↵'?'ent':''}">${l}</button>`).join('');
   tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.p===k)); }
  page('123');
  box.addEventListener('pointerdown',e=>e.preventDefault());   // keep the cursor in the input
@@ -2828,7 +2829,7 @@ const CPG=(root,opts={})=>{
  function solve(A,b){ const n=b.length, M=A.map((r,i)=>r.concat(b[i])); for(let c=0;c<n;c++){ let p=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r; if(Math.abs(M[p][c])<1e-300) return null; [M[p],M[c]]=[M[c],M[p]]; for(let r=0;r<n;r++) if(r!==c){ const f=M[r][c]/M[c][c]; for(let k=c;k<=n;k++) M[r][k]-=f*M[c][k]; } } return M.map((r,i)=>r[n]/r[i]); }
  /* ---------- view & drawing ---------- */
  let W=300,H=300,DPR=1,touched=false;
- function home(){ view={cx:0,cy:0,s:Math.max(W,1)/20}; }
+ function home(){ view={cx:0,cy:0,s:Math.max(W,1)/23}; }
  const X2P=x=>W/2+(x-view.cx)*view.s, Y2P=y=>H/2-(y-view.cy)*view.s, P2X=px=>(px-W/2)/view.s+view.cx, P2Y=py=>view.cy-(py-H/2)/view.s;
  function size(){ const r=gw.getBoundingClientRect(); DPR=window.devicePixelRatio||1; const nw=Math.max(50,r.width), nh=Math.max(50,r.height); W=nw;H=nh; if(!view||!touched) home(); cv.width=W*DPR; cv.height=H*DPR; cv.style.width=W+'px'; cv.style.height=H+'px'; draw(); }
  function nice(target){ const p=Math.pow(10,Math.floor(Math.log10(target))), m=target/p; return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p; }
@@ -2845,9 +2846,9 @@ const CPG=(root,opts={})=>{
   ctx.fillStyle=TC('#495057'); ctx.font='11px system-ui,Arial'; ctx.textAlign='center'; ctx.textBaseline='top';
   const lab=v=>{ const s=Math.abs(v)<1e-12?'0':(+v.toPrecision(10)).toString(); return s.replace('-','−'); };
   const ly=Math.min(Math.max(ay+3,2),H-14);
-  for(let x=Math.ceil(x0/step)*step;x<=x1;x+=step){ if(Math.abs(x)<step/2) continue; const p=X2P(x); ctx.fillStyle=TC('rgba(255,255,255,.85)'); const t=lab(x),w=ctx.measureText(t).width; ctx.fillRect(p-w/2-1,ly,w+2,12); ctx.fillStyle=TC('#495057'); ctx.fillText(t,p,ly); }
+  for(let x=Math.ceil(x0/step)*step;x<=x1;x+=step){ if(Math.abs(x)<step/2) continue; const p=X2P(x); const t=lab(x),w=ctx.measureText(t).width; if(p-w/2<3||p+w/2>W-3) continue; ctx.fillStyle=TC('rgba(255,255,255,.85)'); ctx.fillRect(p-w/2-1,ly,w+2,12); ctx.fillStyle=TC('#495057'); ctx.fillText(t,p,ly); }
   ctx.textAlign='right'; ctx.textBaseline='middle'; const lx=Math.min(Math.max(ax-4,30),W-2);
-  for(let y=Math.ceil(y0/step)*step;y<=y1;y+=step){ if(Math.abs(y)<step/2) continue; const p=Y2P(y); const t=lab(y),w=ctx.measureText(t).width; ctx.fillStyle=TC('rgba(255,255,255,.85)'); ctx.fillRect(lx-w-1,p-6,w+2,12); ctx.fillStyle=TC('#495057'); ctx.fillText(t,lx,p); }
+  for(let y=Math.ceil(y0/step)*step;y<=y1;y+=step){ if(Math.abs(y)<step/2) continue; const p=Y2P(y); if(p<8||p>H-8) continue; const t=lab(y),w=ctx.measureText(t).width; if(lx-w<2) continue; ctx.fillStyle=TC('rgba(255,255,255,.85)'); ctx.fillRect(lx-w-1,p-6,w+2,12); ctx.fillStyle=TC('#495057'); ctx.fillText(t,lx,p); }
   if(ax>=0&&ax<=W&&ay>=0&&ay<=H){ ctx.textAlign='right'; ctx.textBaseline='top'; ctx.fillText('0',ax-4,ay+3); }
   // objects
   const vis=objs.filter(o=>!o.r.hidden);
@@ -2966,7 +2967,7 @@ const CPG=(root,opts={})=>{
  function zoomAt(px,py,k){ touched=true; const wx=P2X(px),wy=P2Y(py); view.s=Math.min(1e7,Math.max(1e-6,view.s*k)); view.cx=wx-(px-W/2)/view.s; view.cy=wy+(py-H/2)/view.s; poiCache=null; draw(); }
  zb.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.z==='in') zoomAt(W/2,H/2,1.5); else if(b.dataset.z==='out') zoomAt(W/2,H/2,1/1.5); else { touched=false; home(); poiCache=null; draw(); } });
  /* toolbar + keypad */
- const KPD=CPK(list,()=>lastInput&&document.body.contains(lastInput)?lastInput:rowsEl.querySelector('input.cp-in'),{onToggle:()=>setTimeout(size,0)});
+ const KPD=CPK(list,()=>lastInput&&document.body.contains(lastInput)?lastInput:rowsEl.querySelector('input.cp-in'),{narrow:true,onToggle:()=>setTimeout(size,0)});
  tb.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const a=b.dataset.a;
   if(a==='add') addRow(''); else if(a==='table') addTable(); else if(a==='kp'){ b.classList.toggle('on',KPD.toggle()); }
   else if(a==='deg'){ CPE.setDeg(!CPE.deg()); syncDeg(); compute(); if(opts.onDeg) opts.onDeg(); }
